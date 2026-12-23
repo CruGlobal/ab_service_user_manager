@@ -96,7 +96,7 @@ export default {
             await req.retry(() =>
                SiteToken.model().create({ token, context, expires }),
             );
-            req.log("newToken:", token);
+            req.log("created a reset token.");
 
             // 3) generate email with Auth Link
             let url = req.param("url");
