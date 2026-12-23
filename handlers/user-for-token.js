@@ -9,6 +9,11 @@ const ABBootstrap = require("../AppBuilder/ABBootstrap");
 // responsible for initializing and returning an {ABFactory} that will work
 // with the current tenant for the incoming request.
 
+const TOKEN_SHAPE = /^[A-Za-z0-9_\-.~+/=]{8,512}$/;
+// {RegExp} TOKEN_SHAPE
+// the only shape a token may have: url safe letters, digits and
+// "_ - . ~ + / =". Anything else is refused before the lookup.
+
 module.exports = {
    /**
     * Key: the cote message key we respond to.
@@ -40,7 +45,13 @@ module.exports = {
          const AB = await ABBootstrap.init(req);
 
          let token = req.param("token");
-         req.log(`token: ${token}`);
+         if (typeof token !== "string" || !TOKEN_SHAPE.test(token)) {
+            req.log("token does not have the expected shape. Not looked up.");
+            let shapeError = new Error("unknown token");
+            shapeError.code = "EUNKNOWNTOKEN";
+            cb(shapeError);
+            return;
+         }
 
          const SiteToken = AB.objectToken();
          const list = await req.retry(() =>
@@ -55,7 +66,7 @@ module.exports = {
             return;
          }
 
-         req.log("foundToken:", row);
+         req.log("found token entry.");
 
          const User = AB.objectUser();
          const uList = await req.retry(() =>
